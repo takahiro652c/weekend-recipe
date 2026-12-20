@@ -54,11 +54,23 @@ function validate(week, file, previous) {
   check(week.shopping?.length > 0 && week.shopping.every((g) => filled(g.category) && g.items?.length > 0 && g.items.every((x) => filled(x.name) && filled(x.use))), 'shopping が不完全です');
   check(week.plan?.length > 0 && week.plan.every((p) => filled(p.time) && filled(p.title) && p.tasks?.length > 0), 'plan が不完全です');
   const tasks = (week.plan ?? []).flatMap((p) => p.tasks ?? []);
-  check(tasks.every((t) => filled(t.note) || DAY_NAMES.includes(t.day)), 'plan の tasks には day か note が必要です');
+  check(tasks.every((t) => filled(t.note) || t.prep?.length > 0 || DAY_NAMES.includes(t.day)), 'plan の tasks には day、note、prep のどれかが必要です');
+  const cuts = tasks.flatMap((t) => t.prep ?? []).flatMap((p) => (p.cuts ?? []).map((c) => ({ name: p.name, ...c })));
+  for (const c of cuts) {
+    const item = week.days?.find((d) => d.day === c.day)?.ingredients?.find((x) => x.name === c.name);
+    check(item && filled(c.how), `prep の「${c.name}」（${c.day}）が材料欄にないか、切り方がありません`);
+  }
   (week.days ?? []).forEach((d) => {
     const own = tasks.filter((t) => t.day === d.day);
-    const expected = (d.steps ?? []).map((_, i) => i + 1).join();
-    check(own.flatMap((t) => t.steps ?? []).join() === expected, `${d.day}曜: plan に全手順を1回ずつ番号順に入れてください`);
+    const mine = cuts.filter((c) => c.day === d.day);
+    for (const { name } of d.ingredients ?? []) {
+      const listed = mine.filter((c) => c.name === name).length;
+      const needed = d.steps?.[0]?.includes(name) && !mine.some((c) => c.how?.includes(name));
+      check(listed === 1 || (listed === 0 && !needed), `${d.day}曜: 手順1の「${name}」を prep に1回だけ入れてください`);
+    }
+    // 手順1（下ごしらえ）は prep で材料ごとに示すので、手順2以降だけを並べる
+    const expected = (d.steps ?? []).map((_, i) => i + 1).slice(1).join();
+    check(own.flatMap((t) => t.steps ?? []).join() === expected, `${d.day}曜: plan に手順2以降を1回ずつ番号順に入れてください`);
     check(own.filter((t) => t.pack).length === 1 && own.at(-1).pack === true, `${d.day}曜: 最後の作業にだけ pack: true を付けてください`);
   });
   // 複数の曜日で分ける材料は、各曜日の材料欄に share（買う量全体に対する割合）があり、合計が1を超えないこと
@@ -111,16 +123,31 @@ function rowHtml(key, tag, name, text) {
   return `<li><label><input type="checkbox" data-key="${esc(key)}">${tag ? `<span class="tag">${esc(tag)}</span>` : ''}<span>${name ? `<b>${esc(name)}</b>` : ''}${esc(text)}</span></label></li>`;
 }
 
+// 下ごしらえを材料ごとにまとめる。チェックは各料理の分量表と連動する
+function prepHtml(prep, week, base) {
+  const bought = week.shopping.flatMap((g) => g.items);
+  return prep.map((p) => {
+    const total = bought.find((x) => x.name === p.name)?.amount ?? '';
+    const rows = p.cuts.map((c) => {
+      const d = week.days.find((x) => x.day === c.day);
+      const i = d.ingredients.findIndex((x) => x.name === p.name);
+      return `<li><label><input type="checkbox" data-key="${esc(`${base}${c.day}-item-${i}`)}"><span class="tag">${esc(c.day)}</span><span><b>${esc(c.how)}</b>${esc(amountText(d.ingredients[i]))}</span></label></li>`;
+    });
+    return `<li class="group"><h4>${esc(p.name)}<span>${esc(total)}</span></h4><ul>${rows.join('')}</ul></li>`;
+  }).join('\n');
+}
+
 // 1手順を1行にする。料理名は料理が切り替わる行にだけ付ける
 function taskHtml(t, week, noteKey) {
   const base = `${week.weekStart}-plan-`;
+  if (t.prep) return prepHtml(t.prep, week, base);
   if (!t.day) return rowHtml(base + noteKey, '', '', t.note);
   const d = week.days.find((x) => x.day === t.day);
   const rows = (t.steps ?? []).map((n) => [`${d.day}-${n}`, d.steps[n - 1]]);
   if (t.pack) rows.push([`${d.day}-pack`, `詰める: ${d.pack}`]);
   const html = rows.map(([key, text], i) => rowHtml(base + key, d.day, i === 0 ? d.name : '', text));
-  // 下ごしらえと加熱の始めに、開閉できる分量表を付ける
-  if (t.steps?.some((n) => n <= 2)) html.unshift(`<li><details class="amounts"><summary>${esc(d.name)}の分量</summary>${checkAmountsHtml(d, base)}</details></li>`);
+  // 加熱の始めに、開閉できる分量表を付ける
+  if (t.steps?.includes(2)) html.unshift(`<li><details class="amounts"><summary>${esc(d.name)}の分量</summary>${checkAmountsHtml(d, base)}</details></li>`);
   return html.join('\n');
 }
 
