@@ -118,6 +118,7 @@ function pageHtml(week, weeks, base) {
     `<section id="plan"><h2>作る順番</h2>${week.plan.map((p, pi) => `<h3><span class="time">${esc(p.time)}</span>${esc(p.title)}</h3><ul class="rows">${p.tasks.map((t, ti) => taskHtml(t, week, `note-${pi}-${ti}`)).join('\n')}</ul>`).join('\n')}<button type="button" class="clear">チェックをすべて外す</button></section>`,
     `<section id="archive"><h2>ほかの週</h2><ul>${weeks.map((w) => `<li><a href="${base}weeks/${w.weekStart}.html"${w === week ? ' aria-current="page"' : ''}>${w.weekStart.slice(0, 4)}年 ${range(w)}</a><span>${w.days.map((d) => esc(d.name)).join('、')}</span></li>`).join('\n')}</ul></section>`,
     '</main>',
+    '<footer><h2>免責事項</h2><p>当サイトのレシピに沿って作った料理を食べて健康被害が生じた場合も、当方は一切の責任を負いません。食材の状態、加熱の具合、アレルギーの有無をご自身で確認し、自己責任でご利用ください。</p></footer>',
     '<dialog id="confirm" aria-labelledby="confirm-text"><form method="dialog"><p id="confirm-text"></p><div class="actions"><button value="cancel" autofocus>キャンセル</button><button value="ok" class="primary">すべて外す</button></div></form></dialog>',
     '</body></html>',
   ].join('\n') + '\n';
