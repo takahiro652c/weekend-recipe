@@ -65,7 +65,8 @@ function validate(week, file, previous) {
     const mine = cuts.filter((c) => c.day === d.day);
     for (const { name } of d.ingredients ?? []) {
       const listed = mine.filter((c) => c.name === name).length;
-      const needed = d.steps?.[0]?.includes(name) && !mine.some((c) => c.how?.includes(name));
+      // 「水気をふく」の「水」を材料の水と取り違えないようにする
+      const needed = name !== '水' && d.steps?.[0]?.includes(name) && !mine.some((c) => c.how?.includes(name));
       check(listed === 1 || (listed === 0 && !needed), `${d.day}曜: 手順1の「${name}」を prep に1回だけ入れてください`);
     }
     // 手順1（下ごしらえ）は prep で材料ごとに示すので、手順2以降だけを並べる
