@@ -9,6 +9,8 @@ const DOCS = join(ROOT, 'docs');
 const DAY_NAMES = ['月', '火', '水', '木', '金'];
 const DAY_MS = 86400000;
 const RECENT_WEEKS = 4;
+// 献立づくりに使う在庫の編集ページ。非公開なので、本人以外が開いても中身は見えない
+const STOCK_URL = 'https://claude.ai/artifact/QGK9k84ijdbm2RnECKkC9n';
 // 冷凍で食感や風味が変わりやすい食材。FREEZE_OK は名前が部分一致する例外
 const FREEZE_NG = ['じゃがいも', 'こんにゃく', 'しらたき', '豆腐', '厚揚げ', 'ゆで卵', '大根', 'きゅうり', 'レタス', 'もやし', 'たけのこ', '生クリーム'];
 const FREEZE_OK = ['高野豆腐', '切り干し大根'];
@@ -169,7 +171,7 @@ function pageHtml(week, weeks, base) {
     '<nav><a href="#menu">献立</a><a href="#shopping">買い物</a><a href="#plan">作る順番</a></nav>',
     `<main><section id="menu"><h2>献立</h2>${week.days.map(dayHtml).join('\n')}`,
     '<p class="note">加熱時間は目安です。中心まで熱くなっていなければ30秒ずつ追加してください。容器とふたが電子レンジ対応かも確認してください。</p><p class="note">栄養は材料からの概算で、たれや煮汁を含み、ごはんや後から足すものは含みません。</p></section>',
-    `<section id="shopping"><h2>買い物</h2>${items}<button type="button" class="clear">チェックをすべて外す</button></section>`,
+    `<section id="shopping"><h2>買い物</h2><p class="note"><a href="${STOCK_URL}">冷蔵庫のストックを編集</a>（管理者用）</p>${items}<button type="button" class="clear">チェックをすべて外す</button></section>`,
     `<section id="plan"><h2>作る順番</h2>${week.plan.map((p, pi) => `<h3><span class="time">${esc(p.time)}</span>${esc(p.title)}</h3><ul class="rows">${p.tasks.map((t, ti) => taskHtml(t, week, `note-${pi}-${ti}`)).join('\n')}</ul>`).join('\n')}<button type="button" class="clear">チェックをすべて外す</button></section>`,
     `<section id="archive"><h2>ほかの週</h2><ul>${weeks.map((w) => `<li><a href="${base}weeks/${w.weekStart}.html"${w === week ? ' aria-current="page"' : ''}>${w.weekStart.slice(0, 4)}年 ${range(w)}</a><span>${w.days.map((d) => esc(d.name)).join('、')}</span></li>`).join('\n')}</ul></section>`,
     '</main>',
