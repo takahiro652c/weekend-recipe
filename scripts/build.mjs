@@ -34,6 +34,7 @@ function validate(week, file, previous) {
     check(d.storage === (i === 0 ? '冷蔵' : '冷凍'), `${at}保存方法が違います`);
     check(filled(d.name) && filled(d.pack) && filled(d.point) && filled(d.addOn), `${at}name/pack/point/addOn が必要です`);
     check(filled(d.reheat?.thawed) && (i === 0 || filled(d.reheat?.frozen)), `${at}reheat が必要です`);
+    check(['kcal', 'protein', 'salt'].every((k) => Number.isFinite(d.nutrition?.[k]) && d.nutrition[k] > 0), `${at}nutrition の kcal/protein/salt を数値で入れてください`);
     check(d.ingredients?.length > 0 && d.ingredients.every((x) => filled(x.name) && filled(x.amount)), `${at}材料か分量が足りません`);
     check(d.steps?.length > 0 && d.steps.every(filled), `${at}作り方が足りません`);
     check(!previous.some((w) => w.days.some((p) => p.name === d.name)), `${at}「${d.name}」は直近${RECENT_WEEKS}週に登場済みです`);
@@ -67,6 +68,7 @@ function dayHtml(d) {
     '<h3>食べる日</h3>',
     frozen ? `<p>前の晩に冷蔵庫へ移して解凍し、${esc(d.reheat.thawed)}加熱する。凍ったままなら${esc(d.reheat.frozen)}。途中で一度混ぜるか、上下を返す。</p>` : `<p>冷蔵庫から出し、${esc(d.reheat.thawed)}加熱する。途中で一度混ぜる。</p>`,
     `<p class="note">あれば足す: ${esc(d.addOn)}</p>`,
+    `<h3>栄養の概算</h3><p>${d.nutrition.kcal}kcal、たんぱく質${d.nutrition.protein}g、塩分${d.nutrition.salt}g</p>`,
     '<h3>材料（1人分）</h3>',
     ingredientsHtml(d),
     '<h3>作り方</h3>',
@@ -111,7 +113,7 @@ function pageHtml(week, weeks, base) {
     `<header><h1>${range(week)}の作り置き</h1><p>1人分、5品。調理は約${week.totalMinutes}分。${esc(week.tools)}を使います。</p></header>`,
     '<nav><a href="#menu">献立</a><a href="#shopping">買い物</a><a href="#plan">作る順番</a></nav>',
     `<main><section id="menu"><h2>献立</h2>${week.days.map(dayHtml).join('\n')}`,
-    '<p class="note">加熱時間は目安です。中心まで熱くなっていなければ30秒ずつ追加してください。容器とふたが電子レンジ対応かも確認してください。</p></section>',
+    '<p class="note">加熱時間は目安です。中心まで熱くなっていなければ30秒ずつ追加してください。容器とふたが電子レンジ対応かも確認してください。</p><p class="note">栄養は材料からの概算で、たれや煮汁を含み、ごはんや後から足すものは含みません。</p></section>',
     `<section id="shopping"><h2>買い物</h2>${items}<button type="button" class="clear">チェックをすべて外す</button></section>`,
     `<section id="plan"><h2>作る順番</h2>${week.plan.map((p, pi) => `<h3><span class="time">${esc(p.time)}</span>${esc(p.title)}</h3><ul class="rows">${p.tasks.map((t, ti) => taskHtml(t, week, `note-${pi}-${ti}`)).join('\n')}</ul>`).join('\n')}<button type="button" class="clear">チェックをすべて外す</button></section>`,
     `<section id="archive"><h2>ほかの週</h2><ul>${weeks.map((w) => `<li><a href="${base}weeks/${w.weekStart}.html"${w === week ? ' aria-current="page"' : ''}>${w.weekStart.slice(0, 4)}年 ${range(w)}</a><span>${w.days.map((d) => esc(d.name)).join('、')}</span></li>`).join('\n')}</ul></section>`,
