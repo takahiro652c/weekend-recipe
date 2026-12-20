@@ -15,7 +15,10 @@ const store = {
 };
 for (const box of boxes) {
   box.checked = store.get(box.dataset.key) === '1';
-  box.addEventListener('change', () => store.set(box.dataset.key, box.checked));
+  box.addEventListener('change', () => {
+    store.set(box.dataset.key, box.checked);
+    for (const other of boxes) if (other.dataset.key === box.dataset.key) other.checked = box.checked;
+  });
 }
 const dialog = document.getElementById('confirm');
 let target = null;

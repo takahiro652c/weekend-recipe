@@ -104,6 +104,9 @@ const amountText = (x) => {
 };
 const ingredientsHtml = (d) => `<dl>${d.ingredients.map((x) => `<div><dt>${esc(x.name)}</dt><dd>${esc(amountText(x))}</dd></div>`).join('')}</dl>`;
 
+// 同じ料理の分量表は複数回出るので、同じ data-key にしてチェックを連動させる
+const checkAmountsHtml = (d, base) => `<ul class="shop">${d.ingredients.map((x, i) => `<li><label><input type="checkbox" data-key="${esc(`${base}${d.day}-item-${i}`)}"><span>${esc(x.name)}</span><span class="amount">${esc(amountText(x))}</span></label></li>`).join('')}</ul>`;
+
 function rowHtml(key, tag, name, text) {
   return `<li><label><input type="checkbox" data-key="${esc(key)}">${tag ? `<span class="tag">${esc(tag)}</span>` : ''}<span>${name ? `<b>${esc(name)}</b>` : ''}${esc(text)}</span></label></li>`;
 }
@@ -117,7 +120,7 @@ function taskHtml(t, week, noteKey) {
   if (t.pack) rows.push([`${d.day}-pack`, `詰める: ${d.pack}`]);
   const html = rows.map(([key, text], i) => rowHtml(base + key, d.day, i === 0 ? d.name : '', text));
   // 下ごしらえと加熱の始めに、開閉できる分量表を付ける
-  if (t.steps?.some((n) => n <= 2)) html.unshift(`<li><details class="amounts"><summary>${esc(d.name)}の分量</summary>${ingredientsHtml(d)}</details></li>`);
+  if (t.steps?.some((n) => n <= 2)) html.unshift(`<li><details class="amounts"><summary>${esc(d.name)}の分量</summary>${checkAmountsHtml(d, base)}</details></li>`);
   return html.join('\n');
 }
 
