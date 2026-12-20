@@ -34,6 +34,7 @@ function validate(week, file, previous) {
     check(d.storage === (i === 0 ? '冷蔵' : '冷凍'), `${at}保存方法が違います`);
     check(filled(d.name) && filled(d.pack) && filled(d.point) && filled(d.addOn), `${at}name/pack/point/addOn が必要です`);
     check(filled(d.reheat?.thawed) && (i === 0 || filled(d.reheat?.frozen)), `${at}reheat が必要です`);
+    check([d.reheat?.thawed, i === 0 ? '' : d.reheat?.frozen].every((x) => !x || x.startsWith('650Wで')), `${at}reheat は650Wで書いてください`);
     check(['kcal', 'protein', 'salt'].every((k) => Number.isFinite(d.nutrition?.[k]) && d.nutrition[k] > 0), `${at}nutrition の kcal/protein/salt を数値で入れてください`);
     check(d.ingredients?.length > 0 && d.ingredients.every((x) => filled(x.name) && filled(x.amount)), `${at}材料か分量が足りません`);
     check(d.steps?.length > 0 && d.steps.every(filled), `${at}作り方が足りません`);
