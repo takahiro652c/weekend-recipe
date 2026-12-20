@@ -14,9 +14,12 @@
 |---|---|
 | `recipes/` | 週ごとのレシピデータ（JSON） |
 | `scripts/build.mjs` | データを検証し、HTMLを生成するスクリプト |
-| `docs/` | GitHub Pagesで公開するファイル |
+| `docs/` | 公開するファイル。CSSとJavaScriptだけをコミットし、HTMLは生成する |
+| `.github/workflows/pages.yml` | HTMLを生成してGitHub Pagesに公開するCI |
 
-レシピを直したときは、次のコマンドでHTMLを作り直します（Node.jsが必要です）。
+`main` にpushすると、GitHub ActionsがHTMLを生成して公開します。検証でエラーが出た場合は公開されず、前の内容が残ります。
+
+手元で検証や表示の確認をするときは、次のコマンドを使います（Node.jsが必要です）。生成されたHTMLはコミットしません。
 
 ```
 node scripts/build.mjs
