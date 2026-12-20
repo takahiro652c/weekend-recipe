@@ -61,18 +61,18 @@ function validate(week, file, previous) {
     check(own.flatMap((t) => t.steps ?? []).join() === expected, `${d.day}曜: plan に全手順を1回ずつ番号順に入れてください`);
     check(own.filter((t) => t.pack).length === 1 && own.at(-1).pack === true, `${d.day}曜: 最後の作業にだけ pack: true を付けてください`);
   });
-  // 複数の曜日で分ける材料は、各曜日の手順に「全体の何分の何」があり、合計が買う量を超えないこと
+  // 複数の曜日で分ける材料は、各曜日の材料欄に share（買う量全体に対する割合）があり、合計が1を超えないこと
   for (const x of (week.shopping ?? []).flatMap((g) => g.items ?? [])) {
     const uses = String(x.use).split('・');
     if (!x.amount || uses.length < 2) continue;
     let total = 0;
     for (const day of uses) {
-      const text = week.days?.find((d) => d.day === day)?.steps?.join('') ?? '';
-      const part = text.split(x.name).slice(1).map((t) => t.match(/^[^、。（]*（[^）]*全体の(\d+)\/(\d+)/)).find(Boolean);
-      check(part, `${day}曜: 手順の「${x.name}」に「全体の何分の何」がありません`);
+      const item = week.days?.find((d) => d.day === day)?.ingredients?.find((g) => g.name === x.name);
+      const part = String(item?.share ?? '').match(/^(\d+)\/(\d+)$/);
+      check(part, `${day}曜: 材料「${x.name}」に share（例: 1/4）がありません`);
       if (part) total += part[1] / part[2];
     }
-    check(total < 1.001, `「${x.name}」の割合の合計が1を超えています`);
+    check(total < 1.001, `「${x.name}」の share の合計が1を超えています`);
   }
   if (errors.length) throw new Error(`${file}\n- ${errors.join('\n- ')}`);
 }
@@ -98,7 +98,11 @@ function dayHtml(d) {
   ].join('\n');
 }
 
-const ingredientsHtml = (d) => `<dl>${d.ingredients.map((x) => `<div><dt>${esc(x.name)}</dt><dd>${esc(x.amount)}</dd></div>`).join('')}</dl>`;
+const amountText = (x) => {
+  if (!x.share) return x.amount;
+  return x.amount.endsWith('）') ? x.amount.replace(/）$/, `、全体の${x.share}）`) : `${x.amount}（全体の${x.share}）`;
+};
+const ingredientsHtml = (d) => `<dl>${d.ingredients.map((x) => `<div><dt>${esc(x.name)}</dt><dd>${esc(amountText(x))}</dd></div>`).join('')}</dl>`;
 
 function rowHtml(key, tag, name, text) {
   return `<li><label><input type="checkbox" data-key="${esc(key)}">${tag ? `<span class="tag">${esc(tag)}</span>` : ''}<span>${name ? `<b>${esc(name)}</b>` : ''}${esc(text)}</span></label></li>`;
@@ -112,7 +116,8 @@ function taskHtml(t, week, noteKey) {
   const rows = (t.steps ?? []).map((n) => [`${d.day}-${n}`, d.steps[n - 1]]);
   if (t.pack) rows.push([`${d.day}-pack`, `詰める: ${d.pack}`]);
   const html = rows.map(([key, text], i) => rowHtml(base + key, d.day, i === 0 ? d.name : '', text));
-  if (t.steps?.includes(2)) html.unshift(`<li><details class="amounts"><summary>${esc(d.name)}の分量</summary>${ingredientsHtml(d)}</details></li>`);
+  // 下ごしらえと加熱の始めに、開閉できる分量表を付ける
+  if (t.steps?.some((n) => n <= 2)) html.unshift(`<li><details class="amounts"><summary>${esc(d.name)}の分量</summary>${ingredientsHtml(d)}</details></li>`);
   return html.join('\n');
 }
 
