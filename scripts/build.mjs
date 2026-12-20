@@ -38,6 +38,11 @@ function validate(week, file, previous) {
     check(['kcal', 'protein', 'salt'].every((k) => Number.isFinite(d.nutrition?.[k]) && d.nutrition[k] > 0), `${at}nutrition の kcal/protein/salt を数値で入れてください`);
     check(d.ingredients?.length > 0 && d.ingredients.every((x) => filled(x.name) && filled(x.amount)), `${at}材料か分量が足りません`);
     check(d.steps?.length > 0 && d.steps.every(filled), `${at}作り方が足りません`);
+    // 材料欄の分量（かっこ書きと「各」を除く）が、手順の文中にも書かれているかを見る
+    for (const { name, amount } of d.ingredients ?? []) {
+      const core = String(amount).replace(/（.*?）/g, '').replace(/^各/, '');
+      check(d.steps?.join('').includes(core), `${at}手順に「${name}」の分量（${core}）がありません`);
+    }
     check(!previous.some((w) => w.days.some((p) => p.name === d.name)), `${at}「${d.name}」は直近${RECENT_WEEKS}週に登場済みです`);
     // 月曜は冷蔵で食べるので、冷凍向きかどうかは調べない
     if (i === 0) return;
@@ -56,6 +61,19 @@ function validate(week, file, previous) {
     check(own.flatMap((t) => t.steps ?? []).join() === expected, `${d.day}曜: plan に全手順を1回ずつ番号順に入れてください`);
     check(own.filter((t) => t.pack).length === 1 && own.at(-1).pack === true, `${d.day}曜: 最後の作業にだけ pack: true を付けてください`);
   });
+  // 複数の曜日で分ける材料は、各曜日の手順に「全体の何分の何」があり、合計が買う量を超えないこと
+  for (const x of (week.shopping ?? []).flatMap((g) => g.items ?? [])) {
+    const uses = String(x.use).split('・');
+    if (!x.amount || uses.length < 2) continue;
+    let total = 0;
+    for (const day of uses) {
+      const text = week.days?.find((d) => d.day === day)?.steps?.join('') ?? '';
+      const part = text.split(x.name).slice(1).map((t) => t.match(/^[^、。（]*（[^）]*全体の(\d+)\/(\d+)/)).find(Boolean);
+      check(part, `${day}曜: 手順の「${x.name}」に「全体の何分の何」がありません`);
+      if (part) total += part[1] / part[2];
+    }
+    check(total < 1.001, `「${x.name}」の割合の合計が1を超えています`);
+  }
   if (errors.length) throw new Error(`${file}\n- ${errors.join('\n- ')}`);
 }
 
